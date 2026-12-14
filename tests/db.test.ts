@@ -95,6 +95,27 @@ describe("PIN", () => {
     expect(await asRole(fresh, "anon", null, () => rpc<boolean>(fresh, "pin_is_set"))).toBe(false);
   });
 
+  it("the first PIN can be claimed only inside the window and only once", async () => {
+    const fresh = await supabaseLikeDb();
+    await migrate(fresh);
+    const claim = (pin: string) => asRole(fresh, "anon", null, () => rpc<{ ok: boolean; error?: string }>(fresh, "claim_first_pin", { p_pin: pin }));
+
+    expect((await claim("1234")).ok).toBe(false); // no window opened
+    await fresh.query("update private.edit_pin set first_pin_until = now() - interval '1 minute' where id = 1");
+    expect((await claim("1234")).ok).toBe(false); // window closed
+
+    await fresh.query("update private.edit_pin set first_pin_until = now() + interval '1 hour' where id = 1");
+    await expect(claim("12")).rejects.toThrow(/4-12/);
+    expect((await claim("2468")).ok).toBe(true);
+    expect(await asRole(fresh, "anon", null, () => rpc<boolean>(fresh, "pin_is_set"))).toBe(true);
+    expect((await fresh.query<{ u: string | null }>("select first_pin_until as u from private.edit_pin")).rows[0].u).toBeNull();
+
+    const again = await claim("1357");
+    expect(again).toMatchObject({ ok: false });
+    const login = await asRole(fresh, "anon", null, () => rpc<{ ok: boolean }>(fresh, "login_owner", { p_pin: "2468", p_remember: false }));
+    expect(login.ok).toBe(true);
+  });
+
   it("wrong PIN is refused and limited per IP", async () => {
     const fresh = await supabaseLikeDb();
     await migrate(fresh);

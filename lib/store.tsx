@@ -172,9 +172,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     clearCelebration: () => setCelebration(null),
     refresh,
     login: async (pin, remember) => {
-      const { data: res, error: err } = await db().rpc("login_owner", { p_pin: pin, p_remember: remember });
-      if (err) return err.message;
-      const r = res as { ok: boolean; token?: string; error?: string };
+      const attempt = async () => {
+        const { data: res, error: err } = await db().rpc("login_owner", { p_pin: pin, p_remember: remember });
+        if (err) return { ok: false, error: err.message } as { ok: boolean; token?: string; error?: string };
+        return res as { ok: boolean; token?: string; error?: string };
+      };
+      let r = await attempt();
+      if (!r.ok) {
+        // First sign-in: the database has no PIN yet. The server stores this PIN if it equals EDIT_PIN.
+        const { data: isSet } = await db().rpc("pin_is_set");
+        if (isSet === false) {
+          const first = await fetch("/api/first-pin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin }),
+          }).then((x) => x.json() as Promise<{ ok: boolean; error?: string }>).catch(() => ({ ok: false, error: "เชื่อมต่อไม่ได้" }));
+          if (!first.ok) return first.error ?? "ตั้ง PIN ครั้งแรกไม่สำเร็จ";
+          r = await attempt();
+        }
+      }
       if (!r.ok || !r.token) return r.error ?? "เข้าสู่ระบบไม่สำเร็จ";
       setEditToken(r.token);
       storeToken(r.token, remember);

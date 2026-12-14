@@ -14,7 +14,7 @@ Next.js 15 บน Vercel · Supabase (Postgres) · ตรวจคำตอบ�
 ## ตั้งค่าครั้งแรก
 
 1. **Supabase**: ย้ายฐานข้อมูลด้วย `npm run db:migrate` หรือให้ CI ทำ (ต้องมี Environment `PRD` ที่มี secret `DATABASE_URL`)
-2. **ตั้ง PIN**: ใน Supabase SQL editor รัน `select private.set_pin('<PIN 4–12 หลัก>');` หรือ `npm run db:set-pin`
+2. **ตั้ง PIN**: ครั้งแรกเปิดเว็บแล้วพิมพ์ PIN เดียวกับ `EDIT_PIN` เว็บจะตั้งให้เอง (ต้องเปิดช่วงตั้ง PIN ไว้ก่อน ดู `004_first_pin.sql`) หรือรัน `select private.set_pin('<PIN 4–12 หลัก>');` ใน Supabase SQL editor
 3. **Vercel**: import repo นี้ แล้วใส่ env ตาม `.env.example` (`EDIT_PIN` ต้องตรงกับ PIN ที่ตั้ง)
 4. **Claude**: เพิ่ม custom connector ด้วย URL `https://<โดเมน>/api/mcp/<MCP_SECRET>`
 
