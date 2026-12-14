@@ -18,6 +18,19 @@ Next.js 15 บน Vercel · Supabase (Postgres) · ตรวจคำตอบ�
 3. **Vercel**: import repo นี้ แล้วใส่ env ตาม `.env.example` (`EDIT_PIN` ต้องตรงกับ PIN ที่ตั้ง)
 4. **Claude**: เพิ่ม custom connector ด้วย URL `https://<โดเมน>/api/mcp/<MCP_SECRET>`
 
+### Deploy ด้วย GitHub Actions (แทนข้อ 2–3)
+
+ใส่ secrets ใน repo (Settings → Secrets and variables → Actions) แล้วกด Run ที่ Actions → `deploy-vercel`
+
+- `VERCEL_TOKEN` (จำเป็น) สร้างที่ Vercel → Account Settings → Tokens
+- `EDIT_PIN` (จำเป็น) PIN 4–12 หลัก
+- `MCP_SECRET` (จำเป็น) ข้อความสุ่มยาว 24 ตัวขึ้นไป
+- `MYLEVEL_MCP_URL` (ไม่บังคับ) URL ตัวเชื่อม My Level เพื่อบันทึกบทเรียนที่ผ่าน
+- `DATABASE_URL` (ไม่บังคับ) ถ้ามี workflow จะตั้ง PIN ใน Supabase ให้ด้วย
+- `VERCEL_TEAM_ID` (ไม่บังคับ) ถ้าจะสร้างโปรเจกต์ใน Vercel team
+
+workflow จะสร้างหรือหาโปรเจกต์ `mylearn` ใน Vercel ตั้ง env แล้ว deploy production และแสดงลิงก์ในหน้าสรุปของ run โดยไม่พิมพ์ค่าลับออกมา
+
 ## พัฒนาบนเครื่อง
 
 ```bash

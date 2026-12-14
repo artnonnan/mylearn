@@ -1,0 +1,67 @@
+name: deploy-vercel
+
+# Run by hand only: Actions → deploy-vercel → Run workflow.
+# Creates or finds the Vercel project "mylearn", sets its environment variables from secrets,
+# deploys to production, and sets the PIN in Supabase when DATABASE_URL is available.
+#
+# Secrets (repository or the PRD environment):
+#   VERCEL_TOKEN      required  Vercel → Account Settings → Tokens
+#   EDIT_PIN          required  4-12 digits, the PIN you sign in with
+#   MCP_SECRET        required  24+ random characters, part of the Claude connector address
+#   MYLEVEL_MCP_URL   optional  your My Level connector address, to log finished lessons
+#   VERCEL_TEAM_ID    optional  only if the project should live in a Vercel team
+#   DATABASE_URL      optional  if set, the PIN is also set in Supabase
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-vercel
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: PRD
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+      # Public values (safe to commit): the Supabase address and publishable key
+      NEXT_PUBLIC_SUPABASE_URL: https://tomygwmzrogdxhuyqxrr.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_le0Q2MrFk34fL0VLzWVRvA_9TYZwIUW
+      MYLEVEL_ACTIVITY_TYPE: ${{ vars.MYLEVEL_ACTIVITY_TYPE }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Create the Vercel project and set environment variables
+        env:
+          EDIT_PIN: ${{ secrets.EDIT_PIN }}
+          MCP_SECRET: ${{ secrets.MCP_SECRET }}
+          MYLEVEL_MCP_URL: ${{ secrets.MYLEVEL_MCP_URL }}
+        run: node scripts/vercel-setup.mjs setup
+
+      - name: Deploy to production
+        run: |
+          scope=()
+          if [ -n "$VERCEL_TEAM_ID" ]; then scope=(--scope "$VERCEL_TEAM_ID"); fi
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" "${scope[@]}"
+
+      - name: Show the production address
+        run: node scripts/vercel-setup.mjs summary
+
+      - name: Set the PIN in Supabase
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EDIT_PIN: ${{ secrets.EDIT_PIN }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::DATABASE_URL not set. Set the PIN yourself in the Supabase SQL editor: select private.set_pin('<your PIN>');"
+            exit 0
+          fi
+          npm ci
+          node scripts/set-pin.mjs
