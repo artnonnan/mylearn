@@ -19,7 +19,7 @@ This repo is the owner's personal learning site, MyLearn. Production is Vercel a
 - XP is given only on the first pass of a lesson or an exam, and for review answers that were due.
 - Levels are always computed from `attempts` (`lib/levels.ts`, `lib/progress.ts`). Never store Levels.
 - A wrong answer goes to review box 1 (tomorrow). A right review answer moves it up (2, 4, 7, 15 days) until it is learned.
-- Unlocking is computed in `lib/progress.ts`: stage 1 is open, the next stage opens when the previous stage's exam is passed, lessons open one after another.
+- Free order (owner's choice, Dec 16 2026): every stage, lesson and stage exam is open in any order. `lib/progress.ts` still computes done/passed and suggests the next lesson in path order, but never locks anything.
 - Questions are multiple choice only, 2 to 6 choices, `answer` is the 0-based index. Archive questions, never delete them, because answers point at them.
 
 ## Writing lessons

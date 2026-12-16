@@ -56,7 +56,7 @@ export default function Home() {
                     {c.category.name}
                   </div>
                   <div className="truncate font-medium">{n.kind === "lesson" ? n.lesson.title : `สอบท้ายขั้น: ${n.stage.title}`}</div>
-                  <div className="text-xs text-muted">{n.kind === "lesson" ? `${n.lesson.minutes} นาที · +${n.lesson.xp} XP ขึ้นไป` : "ผ่านแล้วปลดล็อกขั้นต่อไป"}</div>
+                  <div className="text-xs text-muted">{n.kind === "lesson" ? `${n.lesson.minutes} นาที · +${n.lesson.xp} XP ขึ้นไป` : "เรียนครบทุกบทในขั้นนี้แล้ว"}</div>
                 </div>
                 <span className="text-muted">›</span>
               </Link>

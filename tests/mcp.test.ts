@@ -52,11 +52,12 @@ describe("tools", () => {
     const ai = o.categories.find((c: any) => c.slug === "ai");
     expect(ai.stages).toHaveLength(4);
     expect(ai.stages[0]).toMatchObject({ status: "open", exam: { questions: 10, size: 10, pass_percent: 80 } });
-    expect(ai.stages[0].lessons.map((l: any) => l.status)).toEqual(["open", "locked"]);
-    expect(ai.stages[1].status).toBe("locked");
+    expect(ai.stages[0].lessons.map((l: any) => l.status)).toEqual(["open", "open"]);
+    expect(ai.stages[1].status).toBe("open");
     expect(ai.next).toEqual({ lesson: ai.stages[0].lessons[0].title });
-    // two lessons, none done yet: nothing urgent to write
-    expect(o.to_write).toEqual([]);
+    // every stage is open now, so each empty stage (3 per category) is listed to write
+    expect(o.to_write).toHaveLength(12);
+    expect(o.to_write.every((w: any) => w.why === "ขั้นนี้เปิดแล้วแต่ยังไม่มีบทเรียน")).toBe(true);
     expect(o.overall).toMatchObject({ level: 1, xp: 0, title: "ผู้เริ่มต้น" });
   });
 

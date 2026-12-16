@@ -17,7 +17,7 @@ export type StageView = {
   index: number;
   status: StageStatus;
   lessons: LessonView[];
-  /** every lesson done, the stage has questions and it isn't passed yet */
+  /** the stage has questions and it isn't passed yet (everything is open, in any order) */
   examOpen: boolean;
   examBest: number | null;
   questionCount: number;
@@ -104,16 +104,14 @@ export function computeProgress(d: Data, today: string = bangkokDate()): Progres
     .filter((c) => !c.archived)
     .map((category) => {
       const stages = d.stages.filter((s) => s.category_id === category.id && !s.archived);
-      let previousPassed = true;
       const views: StageView[] = stages.map((stage, index) => {
         const lessons = d.lessons.filter((l) => l.stage_id === stage.id && !l.archived);
         const stagePassed = passedStage.has(stage.id);
-        const status: StageStatus = stagePassed ? "passed" : previousPassed ? "open" : "locked";
-        let previousDone = true;
+        // Free order: every stage and lesson is open; "locked" is no longer produced.
+        const status: StageStatus = stagePassed ? "passed" : "open";
         const lessonViews: LessonView[] = lessons.map((lesson) => {
           const done = passedLesson.has(lesson.id);
-          const st: LessonStatus = done ? "done" : status === "locked" ? "locked" : status === "passed" || previousDone ? "open" : "locked";
-          previousDone = done;
+          const st: LessonStatus = done ? "done" : "open";
           return {
             lesson,
             status: st,
@@ -123,8 +121,7 @@ export function computeProgress(d: Data, today: string = bangkokDate()): Progres
         });
         const doneCount = lessonViews.filter((l) => l.status === "done").length;
         const questionCount = activeQuestions.filter((q) => q.stage_id === stage.id).length;
-        const examOpen = status === "open" && lessons.length > 0 && doneCount === lessons.length && questionCount > 0;
-        previousPassed = stagePassed;
+        const examOpen = status === "open" && questionCount > 0;
         return { stage, index, status, lessons: lessonViews, examOpen, examBest: bestExam.get(stage.id) ?? null, questionCount, doneCount };
       });
 
@@ -136,7 +133,7 @@ export function computeProgress(d: Data, today: string = bangkokDate()): Progres
           next = { kind: "lesson", lesson: open.lesson };
           break;
         }
-        if (v.examOpen) {
+        if (v.examOpen && v.lessons.length > 0 && v.doneCount === v.lessons.length) {
           next = { kind: "exam", stage: v.stage };
           break;
         }

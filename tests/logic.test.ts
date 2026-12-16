@@ -55,30 +55,37 @@ describe("levels", () => {
   });
 });
 
-describe("unlocking", () => {
-  it("opens only the first lesson of the first stage at the start", () => {
+describe("free order", () => {
+  it("opens every stage, lesson and exam at the start, and suggests the first lesson", () => {
     const p = computeProgress(data(), "2026-12-10");
     const [s1, s2, s3] = p.categories[0].stages;
     expect(s1.status).toBe("open");
-    expect(s1.lessons.map((l) => l.status)).toEqual(["open", "locked"]);
-    expect(s1.examOpen).toBe(false);
-    expect(s2.status).toBe("locked");
-    expect(s2.lessons[0].status).toBe("locked");
-    expect(s3.status).toBe("locked");
+    expect(s1.lessons.map((l) => l.status)).toEqual(["open", "open"]);
+    expect(s1.examOpen).toBe(true);
+    expect(s2.status).toBe("open");
+    expect(s2.lessons[0].status).toBe("open");
+    expect(s3.status).toBe("open");
     expect(p.categories[0].next).toMatchObject({ kind: "lesson", lesson: { id: "l1" } });
   });
 
-  it("a failed quiz keeps the next lesson locked", () => {
+  it("a failed quiz leaves the lesson open and keeps its best score", () => {
     const p = computeProgress(data([attempt({ lesson_id: "l1", stage_id: "s1", score: 2, passed: false, first_pass: false, xp: 0 })]), "2026-12-10");
-    expect(p.categories[0].stages[0].lessons.map((l) => l.status)).toEqual(["open", "locked"]);
+    expect(p.categories[0].stages[0].lessons.map((l) => l.status)).toEqual(["open", "open"]);
     expect(p.categories[0].stages[0].lessons[0].best).toBe(40);
   });
 
-  it("opens the exam once every lesson is done, and the next stage once the exam is passed", () => {
+  it("a later lesson can be done first", () => {
+    const p = computeProgress(data([attempt({ lesson_id: "l3", stage_id: "s2" })]), "2026-12-10");
+    const [s1, s2] = p.categories[0].stages;
+    expect(s2.lessons[0].status).toBe("done");
+    expect(s1.lessons.map((l) => l.status)).toEqual(["open", "open"]);
+    expect(p.categories[0].next).toMatchObject({ kind: "lesson", lesson: { id: "l1" } });
+  });
+
+  it("suggests the exam once every lesson is done, and marks the stage passed", () => {
     const done = [attempt({ lesson_id: "l1", stage_id: "s1" }), attempt({ lesson_id: "l2", stage_id: "s1" })];
     let p = computeProgress(data(done), "2026-12-10");
     expect(p.categories[0].stages[0].examOpen).toBe(true);
-    expect(p.categories[0].stages[1].status).toBe("locked");
     expect(p.categories[0].next).toMatchObject({ kind: "exam" });
 
     p = computeProgress(data([...done, attempt({ kind: "exam", stage_id: "s1", score: 3, total: 3, xp: 115 })]), "2026-12-10");
@@ -86,22 +93,13 @@ describe("unlocking", () => {
     expect(s1.status).toBe("passed");
     expect(s1.examOpen).toBe(false);
     expect(s2.status).toBe("open");
-    expect(s2.lessons[0].status).toBe("open");
-    expect(s3.status).toBe("locked");
+    expect(s3.status).toBe("open");
     expect(p.categories[0].xp).toBe(45 + 45 + 115);
     expect(p.totalXp).toBe(205);
   });
 
-  it("a lesson added later to a passed stage is open", () => {
-    const d = data([attempt({ lesson_id: "l1" }), attempt({ lesson_id: "l2" }), attempt({ kind: "exam", stage_id: "s1" })]);
-    d.lessons.push(lesson("l9", "s1", 9));
-    const s1 = computeProgress(d, "2026-12-10").categories[0].stages[0];
-    expect(s1.lessons.at(-1)!.status).toBe("open");
-  });
-
-  it("a stage with no lessons never opens its exam", () => {
-    const d = data([attempt({ lesson_id: "l1" }), attempt({ lesson_id: "l2" }), attempt({ kind: "exam", stage_id: "s1" }), attempt({ lesson_id: "l3" }), attempt({ kind: "exam", stage_id: "s2" })]);
-    const s3 = computeProgress(d, "2026-12-10").categories[0].stages[2];
+  it("a stage with no questions never opens its exam", () => {
+    const s3 = computeProgress(data(), "2026-12-10").categories[0].stages[2];
     expect(s3.status).toBe("open");
     expect(s3.examOpen).toBe(false);
   });
